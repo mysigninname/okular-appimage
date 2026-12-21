@@ -6,15 +6,16 @@ readonly SHARUN_SHA256=cfa8b0462551c385b5d3602a8b7ecb08a50b428f71d9562636500a769
 
 usage() {
     cat <<'EOF'
-Usage: build-appimage.sh <build-dir> <install-prefix> <output-dir> <version>
+Usage: build-appimage.sh <build-dir> <install-prefix> <output-dir>
 
 Package an installed desktop build of Okular as a Sharun-based AppImage.
 The build must have been configured with install-prefix as CMAKE_INSTALL_PREFIX
-and installed with cmake --install. Version must use the vMAJOR.MINOR.PATCH form.
+and installed with cmake --install. The version is read from the configured
+CMake build.
 EOF
 }
 
-if [[ $# -ne 4 ]]; then
+if [[ $# -ne 3 ]]; then
     usage >&2
     exit 2
 fi
@@ -22,11 +23,17 @@ fi
 build_dir=$(cd "$1" && pwd -P)
 install_prefix=$(cd "$2" && pwd -P)
 output_dir=$3
-version=$4
-if [[ ! "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    echo "Version must use the vMAJOR.MINOR.PATCH form (for example, v26.12.0)" >&2
-    exit 2
+version_header="$build_dir/core/version.h"
+if [[ ! -f "$version_header" ]]; then
+    echo "Missing generated version header: $version_header; configure the CMake build first" >&2
+    exit 1
 fi
+source_version=$(awk -F '"' '$1 ~ /^#define OKULAR_VERSION_STRING / { print $2; exit }' "$version_header")
+if [[ ! "$source_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "Could not read a valid OKULAR_VERSION_STRING from $version_header" >&2
+    exit 1
+fi
+version="v$source_version"
 manifest="$build_dir/install_manifest.txt"
 desktop="$install_prefix/share/applications/org.kde.okular.desktop"
 icon="$install_prefix/share/icons/hicolor/128x128/apps/okular.png"

@@ -96,18 +96,19 @@ With `curl`, `binutils`, and `patchelf` installed, create the AppImage with:
 
 ```bash
 ./packaging/appimage/build-appimage.sh \
-  build-appimage appimage-install dist v26.12.0
+  build-appimage appimage-install dist
 ```
 
 The script packages the ELF files recorded in CMake's install manifest,
 including Okular's installed generators and KParts plugin, and stages the
 installed application data. It places
-`Okular-v26.12.0-<architecture>.AppImage` in `dist`. Sharun and its packaging
-tools are downloaded as needed; the Sharun wrapper is pinned to a revision and
-verified by SHA-256.
+`Okular-v<source-version>-<architecture>.AppImage` in `dist`, deriving the
+version from CMake's generated `OKULAR_VERSION_STRING`. Sharun and its
+packaging tools are downloaded as needed; the Sharun wrapper is pinned to a
+revision and verified by SHA-256.
 
-The package version controls the output filename; Okular's internal version
-still comes from the source tree's CMake configuration.
+For this source version, the output filename and matching release tag are
+`Okular-v27.03.70-<architecture>.AppImage` and `v27.03.70`.
 
 ### clang-format
 
