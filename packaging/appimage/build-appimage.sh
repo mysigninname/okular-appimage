@@ -6,15 +6,15 @@ readonly SHARUN_SHA256=cfa8b0462551c385b5d3602a8b7ecb08a50b428f71d9562636500a769
 
 usage() {
     cat <<'EOF'
-Usage: build-appimage.sh <build-dir> <install-prefix> <output-dir>
+Usage: build-appimage.sh <build-dir> <install-prefix> <output-dir> <version>
 
 Package an installed desktop build of Okular as a Sharun-based AppImage.
 The build must have been configured with install-prefix as CMAKE_INSTALL_PREFIX
-and installed with cmake --install.
+and installed with cmake --install. Version must use the vMAJOR.MINOR.PATCH form.
 EOF
 }
 
-if [[ $# -ne 3 ]]; then
+if [[ $# -ne 4 ]]; then
     usage >&2
     exit 2
 fi
@@ -22,6 +22,11 @@ fi
 build_dir=$(cd "$1" && pwd -P)
 install_prefix=$(cd "$2" && pwd -P)
 output_dir=$3
+version=$4
+if [[ ! "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "Version must use the vMAJOR.MINOR.PATCH form (for example, v26.12.0)" >&2
+    exit 2
+fi
 manifest="$build_dir/install_manifest.txt"
 desktop="$install_prefix/share/applications/org.kde.okular.desktop"
 icon="$install_prefix/share/icons/hicolor/128x128/apps/okular.png"
@@ -127,7 +132,7 @@ if [[ ${#appimages[@]} -ne 1 ]]; then
 fi
 
 architecture=$(uname -m)
-destination="$output_dir/Okular-$architecture.AppImage"
+destination="$output_dir/Okular-$version-$architecture.AppImage"
 if [[ -e "$destination" ]]; then
     echo "Refusing to overwrite existing file: $destination" >&2
     exit 1
