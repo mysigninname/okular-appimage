@@ -79,6 +79,32 @@ cmake -DCMAKE_INSTALL_PREFIX=/path/to/your/install/dir -DOKULAR_UI=desktop ..
 ```
 Available options are `desktop`, `mobile`, and `both`.
 
+### Building a Sharun-based AppImage
+
+Configure a desktop build with a dedicated install prefix, then build and
+install it:
+
+```bash
+cmake -S . -B build-appimage \
+  -DCMAKE_INSTALL_PREFIX="$PWD/appimage-install" \
+  -DOKULAR_UI=desktop
+cmake --build build-appimage --parallel
+cmake --install build-appimage
+```
+
+With `curl`, `binutils`, and `patchelf` installed, create the AppImage with:
+
+```bash
+./packaging/appimage/build-appimage.sh \
+  build-appimage appimage-install dist
+```
+
+The script packages the ELF files recorded in CMake's install manifest,
+including Okular's installed generators and KParts plugin, and stages the
+installed application data. It places `Okular-<architecture>.AppImage` in
+`dist`. Sharun and its packaging tools are downloaded as needed; the Sharun
+wrapper is pinned to a revision and verified by SHA-256.
+
 ### clang-format
 
 The Okular project uses clang-format to enforce source code formatting.
