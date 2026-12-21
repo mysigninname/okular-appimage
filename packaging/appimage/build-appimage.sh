@@ -69,6 +69,7 @@ mkdir -p "$output_dir"
 output_dir=$(cd "$output_dir" && pwd -P)
 work_dir=$(mktemp -d)
 trap 'rm -rf "$work_dir"' EXIT
+mkdir -p "$work_dir/tmp"
 
 sharun="$work_dir/quick-sharun.sh"
 curl --fail --silent --show-error --location \
@@ -117,18 +118,25 @@ for installed_file in "${application_data[@]}"; do
 done
 (
     cd "$work_dir"
-    APPDIR="$appdir" \
-    OUTPATH="$package_dir" \
-    TMPDIR="$work_dir/tmp" \
-    MAIN_BIN=okular \
-    DESKTOP="$desktop" \
-    ICON="$icon" \
-    DEPLOY_QT=1 \
-    DEPLOY_KF=1 \
-    DEPLOY_DATADIR=0 \
-    STRACE_MODE=1 \
-    OUTPUT_APPIMAGE=1 \
-        "$sharun" "${app_binaries[@]}"
+    export APPDIR="$appdir" OUTPATH="$package_dir" TMPDIR="$work_dir/tmp"
+    export MAIN_BIN=okular VERSION="$source_version" DESKTOP="$desktop" ICON="$icon"
+    export DEPLOY_QT=1 DEPLOY_KF=1 DEPLOY_DATADIR=0 STRACE_MODE=1
+    export I_WANT_FAT_APPIMAGE=1
+    OUTPUT_APPIMAGE=0 "$sharun" "${app_binaries[@]}"
+
+    # KDE and Qt may install plugins under different library directories.
+    plugin_paths=()
+    while IFS= read -r -d '' plugin_dir; do
+        plugin_root=${plugin_dir%/*}
+        plugin_paths+=("\${SHARUN_DIR}/${plugin_root#"$appdir/"}")
+    done < <(find "$appdir/lib" -type d \( -name platforms -o -name okular_generators \) -print0)
+    if [[ ${#plugin_paths[@]} -eq 0 ]]; then
+        echo "No bundled Qt or Okular plugin directories found" >&2
+        exit 1
+    fi
+    plugin_path=$(IFS=:; echo "${plugin_paths[*]}")
+    printf 'SHARUN_ALLOW_QT_PLUGIN_PATH=1\nQT_PLUGIN_PATH=%s\n' "$plugin_path" >> "$appdir/.env"
+    "$sharun" --make-appimage
 )
 
 shopt -s nullglob

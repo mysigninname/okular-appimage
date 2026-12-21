@@ -92,7 +92,9 @@ cmake --build build-appimage --parallel
 cmake --install build-appimage
 ```
 
-With `curl`, `binutils`, and `patchelf` installed, create the AppImage with:
+With `curl`, `binutils`, and `patchelf` installed, create the AppImage with
+the following command. Headless builds also need `xvfb` and `xauth` for
+runtime-library discovery.
 
 ```bash
 ./packaging/appimage/build-appimage.sh \
@@ -106,6 +108,7 @@ installed application data. It places
 version from CMake's generated `OKULAR_VERSION_STRING`. Sharun and its
 packaging tools are downloaded as needed; the Sharun wrapper is pinned to a
 revision and verified by SHA-256.
+The bundle retains the distribution's graphics libraries and their dependencies.
 
 For this source version, the output filename and matching release tag are
 `Okular-v27.03.70-<architecture>.AppImage` and `v27.03.70`.
